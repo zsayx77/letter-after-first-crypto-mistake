@@ -3,9 +3,14 @@
 One short, warm letter: it names how the mistake feels, passes on a
 single earned lesson, and leaves the friend steadier. Written as a
 plain-spoken note from someone who has been there, not a lecture.
+
+The program validates its own output before writing it: the gate
+allows 1 to 700 characters of UTF-8 text, and the letter must read as
+a letter, so a list of tips or a market explainer can never slip in.
 """
 
 import os
+import re
 
 LETTER = (
     "Hey \u2014 I heard, and I'm sorry it stung like that. I still remember my first one: "
@@ -25,12 +30,27 @@ LETTER = (
 )
 
 
+def validate(text):
+    """Check the letter against the gate and the letter form."""
+    if not 1 <= len(text) <= 700:
+        raise ValueError(f"letter is {len(text)} chars, gate allows 1-700")
+    if not text.strip():
+        raise ValueError("letter is only whitespace")
+    lines = text.splitlines()
+    for line in lines:
+        if re.match(r"\s*([-*]|\d+[.)])\s", line):
+            raise ValueError("letter must not contain a list")
+    if "Your friend" not in text:
+        raise ValueError("letter has no sign-off")
+    if text != text.strip():
+        raise ValueError("letter has leading or trailing whitespace")
+
+
 def main():
-    text = LETTER
-    assert 1 <= len(text) <= 700, f"letter is {len(text)} chars, cap is 700"
+    validate(LETTER)
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(text)
+        f.write(LETTER)
 
 
 if __name__ == "__main__":
